@@ -8064,6 +8064,15 @@
     <!-- Whether the Wear-specific charging experience is enabled -->
     <bool name="config_wearChargingExperienceEnabled">false</bool>
 
+    <!-- Whether the device supports Xiaomi Turbo charging indication. -->
+    <bool name="config_hasTurboPowerCharger">false</bool>
+    <!-- Sysfs path exposing the OEM fast charging type. -->
+    <string name="config_oemFastChargerStatusPath" translatable="false"></string>
+    <!-- Optional fallback sysfs path for OEM fast charging. -->
+    <string name="config_oemFastChargerStatusPath2" translatable="false"></string>
+    <!-- Expected contents of the OEM fast charging status node. -->
+    <string name="config_oemFastChargerStatusValue" translatable="false">1</string>
+
     <!-- List of package names to be forced to be dexopted in the synchronous phase of pre-reboot
          dexopt. -->
     <string-array translatable="false" name="config_pr_dexopt_sync_forced_packages">

@@ -312,6 +312,13 @@ public final class BatteryService extends SystemService {
 
     private boolean mBatteryLevelLow;
 
+    private boolean mOemCharger;
+    private boolean mHasOemCharger;
+    private boolean mLastOemCharger;
+    private String mOemFastChargerStatusPath;
+    private String mOemFastChargerStatusPath2;
+    private String mOemFastChargerStatusValue;
+
     private long mDischargeStartTime;
     private int mDischargeStartLevel;
 
@@ -471,6 +478,18 @@ public final class BatteryService extends SystemService {
         mLed = new Led(context, getLocalService(LightsManager.class));
         mBatteryStats = BatteryStatsService.getService();
         mActivityManagerInternal = LocalServices.getService(ActivityManagerInternal.class);
+
+        mHasOemCharger = mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_hasTurboPowerCharger);
+        mOemFastChargerStatusPath = mContext.getResources().getString(
+                com.android.internal.R.string.config_oemFastChargerStatusPath);
+        mOemFastChargerStatusPath2 = mContext.getResources().getString(
+                com.android.internal.R.string.config_oemFastChargerStatusPath2);
+        mOemFastChargerStatusValue = mContext.getResources().getString(
+                com.android.internal.R.string.config_oemFastChargerStatusValue);
+        if (mOemFastChargerStatusValue == null || mOemFastChargerStatusValue.isEmpty()) {
+            mOemFastChargerStatusValue = "1";
+        }
 
         mCriticalBatteryLevel = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_criticalBatteryWarningLevel);
@@ -824,6 +843,8 @@ public final class BatteryService extends SystemService {
         shutdownIfNoPowerLocked();
         shutdownIfOverTempLocked();
 
+        mOemCharger = mHasOemCharger && isOemCharger();
+
         translatedChargingPolicy = translateHalChargingPolicy(mHealthInfo.chargingPolicy);
 
         if (force || translatedChargingPolicy != mLastChargingPolicy) {
@@ -842,6 +863,7 @@ public final class BatteryService extends SystemService {
                 || mHealthInfo.maxChargingCurrentMicroamps != mLastBroadcastMaxChargingCurrent
                 || mHealthInfo.maxChargingVoltageMicrovolts != mLastBroadcastMaxChargingVoltage
                 || mInvalidCharger != mLastBroadcastInvalidCharger
+                || mOemCharger != mLastOemCharger
                 || mHealthInfo.batteryCycleCount != mLastBroadcastBatteryCycleCount
                 || mHealthInfo.chargingState != mLastBroadcastChargingState
                 || mHealthInfo.batteryCapacityLevel != mLastBroadcastBatteryCapacityLevel
@@ -1034,6 +1056,7 @@ public final class BatteryService extends SystemService {
                 mLastBroadcastChargeCounter = mHealthInfo.batteryChargeCounterUah;
                 mLastBroadcastBatteryLevelCritical = mBatteryLevelCritical;
                 mLastBroadcastInvalidCharger = mInvalidCharger;
+                mLastOemCharger = mOemCharger;
                 mLastBroadcastBatteryCycleCount = mHealthInfo.batteryCycleCount;
                 mLastBroadcastChargingState = mHealthInfo.chargingState;
                 mLastBroadcastBatteryCapacityLevel = mHealthInfo.batteryCapacityLevel;
@@ -1075,6 +1098,7 @@ public final class BatteryService extends SystemService {
         intent.putExtra(BatteryManager.EXTRA_CYCLE_COUNT, mHealthInfo.batteryCycleCount);
         intent.putExtra(BatteryManager.EXTRA_CHARGING_STATUS, mHealthInfo.chargingState);
         intent.putExtra(BatteryManager.EXTRA_CAPACITY_LEVEL, mHealthInfo.batteryCapacityLevel);
+        intent.putExtra(BatteryManager.EXTRA_OEM_CHARGER, mOemCharger);
         intent.putExtra(BatteryManager.EXTRA_MAXIMUM_CAPACITY, mHealthInfo.batteryFullChargeUah);
         intent.putExtra(
                 BatteryManager.EXTRA_DESIGN_CAPACITY,
@@ -1206,6 +1230,29 @@ public final class BatteryService extends SystemService {
         mLastBatteryLevelChangedSentMs = SystemClock.elapsedRealtime();
     }
 
+    private boolean isOemCharger() {
+        if ((mOemFastChargerStatusPath == null || mOemFastChargerStatusPath.isEmpty())
+                && (mOemFastChargerStatusPath2 == null || mOemFastChargerStatusPath2.isEmpty())) {
+            return false;
+        }
+
+        try {
+            return isOemFastChargeStatus(mOemFastChargerStatusPath)
+                    || isOemFastChargeStatus(mOemFastChargerStatusPath2);
+        } catch (IOException e) {
+            Slog.e(TAG, "Unable to read OEM fast-charging status", e);
+            return false;
+        }
+    }
+
+    private boolean isOemFastChargeStatus(String path) throws IOException {
+        if (path == null || path.isEmpty()) {
+            return false;
+        }
+        return FileUtils.readTextFile(new File(path),
+                mOemFastChargerStatusValue.length(), null).equals(mOemFastChargerStatusValue);
+    }
+
     private void notifyChargingPolicyChanged() {
         final int newPolicy;
         synchronized (mLock) {
@@ -1326,6 +1373,7 @@ public final class BatteryService extends SystemService {
                 || mPlugType != mLastBroadcastPlugType
                 || mHealthInfo.maxChargingVoltageMicrovolts != mLastBroadcastMaxChargingVoltage
                 || mInvalidCharger != mLastBroadcastInvalidCharger
+                || mOemCharger != mLastOemCharger
                 || mHealthInfo.batteryCycleCount != mLastBroadcastBatteryCycleCount
                 || mHealthInfo.chargingState != mLastBroadcastChargingState
                 || mHealthInfo.batteryCapacityLevel != mLastBroadcastBatteryCapacityLevel

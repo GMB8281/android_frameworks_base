@@ -272,6 +272,13 @@ public class BatteryManager {
     public static final String EXTRA_CAPACITY_LEVEL = "android.os.extra.CAPACITY_LEVEL";
 
     /**
+     * Extra in {@link android.content.Intent#ACTION_BATTERY_CHANGED} indicating that an OEM
+     * fast charger is connected.
+     * @hide
+     */
+    public static final String EXTRA_OEM_CHARGER = "oem_charger";
+
+    /**
      * Extra for {@link android.content.Intent#ACTION_BATTERY_LEVEL_CHANGED}:
      * Contains list of Bundles representing battery events
      * @hide

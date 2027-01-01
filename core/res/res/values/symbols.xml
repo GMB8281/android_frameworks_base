@@ -6610,6 +6610,12 @@
   <!-- Whether the Wear-specific charging experience is enabled -->
   <java-symbol type="bool" name="config_wearChargingExperienceEnabled" />
 
+  <!-- OEM fast charging status resources. -->
+  <java-symbol type="bool" name="config_hasTurboPowerCharger" />
+  <java-symbol type="string" name="config_oemFastChargerStatusPath" />
+  <java-symbol type="string" name="config_oemFastChargerStatusPath2" />
+  <java-symbol type="string" name="config_oemFastChargerStatusValue" />
+
   <!-- Message for when screen brightness is overridden and cannot be adjusted -->
   <java-symbol type="string" name="brightness_unable_adjust_msg" />
 
